@@ -4,10 +4,6 @@
   "description": "A multi-merchant trading game powered by ForbocAI autonomous AI agents",
   "main": "index.html",
   "scripts": {
-    "dev": "vercel dev",
-    "build": "echo 'No build step needed - static HTML'",
-    "deploy": "vercel --prod",
-    "deploy:preview": "vercel"
   },
   "keywords": [
     "game",

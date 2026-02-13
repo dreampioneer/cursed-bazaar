@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Cursed Bazaar - Multi-NPC Trading Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@300;400;600;700&family=Pirata+One&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --shadow-deep: #0a0614;
+            --shadow-mid: #1a0f28;
+            --shadow-light: #2d1b3d;
+            --accent-gold: #d4af37;
+            --accent-ember: #ff6b35;
+            --accent-mystic: #9d4edd;
+            --accent-jade: #06d6a0;
+            --accent-crimson: #e63946;
+            --text-primary: #e8d5b7;
+            --text-dim: #a89784;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Crimson Pro', serif;
+            background: linear-gradient(135deg, var(--shadow-deep) 0%, var(--shadow-mid) 50%, var(--shadow-light) 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(ellipse at 20% 30%, rgba(157, 78, 221, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 70%, rgba(255, 107, 53, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            animation: ambientPulse 8s ease-in-out infinite;
+        }
+
+        @keyframes ambientPulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 0.8; }
+        }
+
+        .grain {
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            opacity: 0.4;
+            animation: grainMove 8s steps(10) infinite;
+        }
+
+        @keyframes grainMove {
+            0%, 100% { transform: translate(0, 0); }
+            10% { transform: translate(-5%, -10%); }
+            30% { transform: translate(3%, 4%); }
+            50% { transform: translate(-8%, 3%); }
+            70% { transform: translate(9%, -5%); }
+            90% { transform: translate(-2%, 8%); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-family: 'Pirata One', cursive;
+            font-size: 4rem;
+            color: var(--accent-gold);
+            text-shadow: 
+                0 0 20px rgba(212, 175, 55, 0.5),
+                0 0 40px rgba(212, 175, 55, 0.3),
+                2px 2px 4px rgba(0, 0, 0, 0.8);
+            letter-spacing: 0.1em;
+            margin-bottom: 0.5rem;
+            animation: titleGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { text-shadow: 0 0 20px rgba(212, 175, 55, 0.5), 0 0 40px rgba(212, 175, 55, 0.3); }
+            50% { text-shadow: 0 0 30px rgba(212, 175, 55, 0.8), 0 0 60px rgba(212, 175, 55, 0.5); }
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-dim);
+            font-weight: 300;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+        }
+
+        /* Merchant Selection */
+        .merchant-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+            animation: fadeInUp 1s ease-out 0.2s both;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .merchant-card-mini {
+            background: rgba(29, 27, 39, 0.8);
+            border: 2px solid rgba(212, 175, 55, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .merchant-card-mini::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+            opacity: 0.5;
+        }
+
+        .merchant-card-mini:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-gold);
+            box-shadow: 0 10px 40px rgba(212, 175, 55, 0.4);
+        }
+
+        .merchant-card-mini.active {
+            border-color: var(--accent-gold);
+            background: rgba(212, 175, 55, 0.1);
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.3);
+        }
+
+        .merchant-mini-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .merchant-mini-avatar {
+            font-size: 2.5rem;
+        }
+
+        .merchant-mini-info h3 {
+            font-family: 'Cinzel', serif;
+            font-size: 1.3rem;
+            color: var(--accent-gold);
+            margin-bottom: 0.2rem;
+        }
+
+        .merchant-specialty {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .merchant-stats {
+            display: flex;
+            gap: 1rem;
+            margin-top: 0.8rem;
+            font-size: 0.9rem;
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        /* Visual Novel Style Portrait */
+        .vn-portrait-container {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 1400px;
+            height: 500px;
+            pointer-events: none;
+            z-index: 10;
+            display: none;
+        }
+
+        .vn-portrait-container.active {
+            display: block;
+            animation: portraitSlideUp 0.5s ease-out;
+        }
+
+        @keyframes portraitSlideUp {
+            from { transform: translateX(-50%) translateY(100%); }
+            to { transform: translateX(-50%) translateY(0); }
+        }
+
+        .vn-portrait {
+            position: absolute;
+            bottom: 0;
+            width: 400px;
+            height: 500px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .vn-portrait.left {
+            left: 2rem;
+        }
+
+        .vn-portrait.right {
+            right: 2rem;
+        }
+
+        .vn-character-art {
+            width: 300px;
+            height: 400px;
+            background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.3) 100%);
+            border-radius: 20px 20px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12rem;
+            position: relative;
+            filter: drop-shadow(0 0 30px rgba(0,0,0,0.8));
+        }
+
+        .vn-character-art::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 20px 20px 0 0;
+            background: linear-gradient(180deg, rgba(157, 78, 221, 0.2) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .vn-nameplate {
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.9), rgba(184, 148, 30, 0.9));
+            padding: 0.8rem 2rem;
+            border-radius: 30px;
+            font-family: 'Cinzel', serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--shadow-deep);
+            margin-top: -20px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+            letter-spacing: 0.1em;
+        }
+
+        /* Main Game Area */
+        .game-layout {
+            display: grid;
+            grid-template-columns: 350px 1fr 350px;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            animation: fadeInUp 1s ease-out 0.4s both;
+        }
+
+        .card {
+            background: rgba(29, 27, 39, 0.8);
+            border: 2px solid rgba(212, 175, 55, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+            opacity: 0.5;
+        }
+
+        h2 {
+            font-family: 'Cinzel', serif;
+            font-size: 1.5rem;
+            color: var(--accent-gold);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        /* Inventory & Shop */
+        .player-gold {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            padding: 0.8rem;
+            background: rgba(212, 175, 55, 0.1);
+            border-radius: 8px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        .item-grid {
+            display: grid;
+            gap: 0.8rem;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        .item-grid::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .item-grid::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 3px;
+        }
+
+        .item-grid::-webkit-scrollbar-thumb {
+            background: var(--accent-gold);
+            border-radius: 3px;
+        }
+
+        .item {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            border-radius: 8px;
+            padding: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .item:hover {
+            background: rgba(212, 175, 55, 0.1);
+            border-color: var(--accent-gold);
+            transform: translateX(3px);
+            box-shadow: 0 3px 15px rgba(212, 175, 55, 0.2);
+        }
+
+        .item.craftable {
+            border-color: var(--accent-jade);
+        }
+
+        .item.craftable:hover {
+            border-color: var(--accent-jade);
+            box-shadow: 0 3px 15px rgba(6, 214, 160, 0.3);
+        }
+
+        .item-info {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            flex: 1;
+        }
+
+        .item-icon {
+            font-size: 2rem;
+        }
+
+        .item-details h3 {
+            font-size: 1rem;
+            color: var(--text-primary);
+            margin-bottom: 0.2rem;
+        }
+
+        .item-description {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+        }
+
+        .item-rarity {
+            font-size: 0.75rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 10px;
+            display: inline-block;
+            margin-top: 0.2rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .rarity-common { background: rgba(169, 169, 169, 0.3); }
+        .rarity-uncommon { background: rgba(6, 214, 160, 0.3); border: 1px solid var(--accent-jade); }
+        .rarity-rare { background: rgba(157, 78, 221, 0.3); border: 1px solid var(--accent-mystic); }
+        .rarity-legendary { background: rgba(212, 175, 55, 0.3); border: 1px solid var(--accent-gold); }
+
+        .item-price {
+            font-size: 1.3rem;
+            color: var(--accent-gold);
+            font-weight: 700;
+        }
+
+        /* Crafting System */
+        .crafting-panel {
+            background: rgba(6, 214, 160, 0.1);
+            border: 2px solid var(--accent-jade);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .crafting-slots {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .crafting-slot {
+            aspect-ratio: 1;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px dashed rgba(6, 214, 160, 0.3);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .crafting-slot:hover {
+            border-color: var(--accent-jade);
+            background: rgba(6, 214, 160, 0.1);
+        }
+
+        .crafting-slot.filled {
+            border-style: solid;
+            border-color: var(--accent-jade);
+            background: rgba(6, 214, 160, 0.2);
+        }
+
+        .craft-button {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--accent-jade), #04a777);
+            border: none;
+            border-radius: 8px;
+            color: var(--shadow-deep);
+            font-family: 'Crimson Pro', serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .craft-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(6, 214, 160, 0.6);
+        }
+
+        .craft-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Quest System */
+        .quest-panel {
+            margin-top: 1rem;
+        }
+
+        .quest-item {
+            background: rgba(157, 78, 221, 0.1);
+            border: 1px solid var(--accent-mystic);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.8rem;
+            transition: all 0.3s ease;
+        }
+
+        .quest-item:hover {
+            background: rgba(157, 78, 221, 0.2);
+            box-shadow: 0 3px 15px rgba(157, 78, 221, 0.3);
+        }
+
+        .quest-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .quest-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.1rem;
+            color: var(--accent-mystic);
+        }
+
+        .quest-status {
+            font-size: 0.8rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 12px;
+            background: rgba(157, 78, 221, 0.3);
+            text-transform: uppercase;
+        }
+
+        .quest-description {
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            margin-bottom: 0.5rem;
+        }
+
+        .quest-reward {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.9rem;
+            color: var(--accent-gold);
+        }
+
+        /* Dialogue Area */
+        .dialogue-area {
+            grid-column: 1 / -1;
+            min-height: 200px;
+            position: relative;
+        }
+
+        .dialogue-box {
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid var(--accent-gold);
+            border-radius: 12px;
+            padding: 2rem;
+            position: relative;
+            min-height: 150px;
+        }
+
+        .dialogue-text {
+            font-size: 1.3rem;
+            line-height: 1.8;
+            color: var(--text-primary);
+            font-style: italic;
+        }
+
+        .dialogue-choices {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .choice-button {
+            padding: 1rem;
+            background: rgba(29, 27, 39, 0.9);
+            border: 2px solid rgba(212, 175, 55, 0.3);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Crimson Pro', serif;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+
+        .choice-button:hover {
+            border-color: var(--accent-gold);
+            background: rgba(212, 175, 55, 0.1);
+            transform: translateY(-2px);
+        }
+
+        /* Multiplayer Panel */
+        .multiplayer-panel {
+            background: rgba(255, 107, 53, 0.1);
+            border: 2px solid var(--accent-ember);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .player-list {
+            display: grid;
+            gap: 0.5rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .player-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.6rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .player-name {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .online-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-jade);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Input Area */
+        .input-area {
+            animation: fadeInUp 1s ease-out 0.6s both;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        #playerInput {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(212, 175, 55, 0.3);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Crimson Pro', serif;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+
+        #playerInput:focus {
+            outline: none;
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+        }
+
+        button {
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, var(--accent-gold), #b8941e);
+            border: none;
+            border-radius: 8px;
+            color: var(--shadow-deep);
+            font-family: 'Crimson Pro', serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(212, 175, 55, 0.6);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .conversation-log {
+            max-height: 250px;
+            overflow-y: auto;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+        }
+
+        .conversation-log::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .conversation-log::-webkit-scrollbar-thumb {
+            background: var(--accent-gold);
+            border-radius: 3px;
+        }
+
+        .message {
+            margin-bottom: 1rem;
+            padding: 0.8rem;
+            border-radius: 6px;
+            animation: messageSlide 0.3s ease-out;
+        }
+
+        @keyframes messageSlide {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .message.player {
+            background: rgba(157, 78, 221, 0.2);
+            border-left: 3px solid var(--accent-mystic);
+        }
+
+        .message.merchant {
+            background: rgba(212, 175, 55, 0.1);
+            border-left: 3px solid var(--accent-gold);
+        }
+
+        .message-author {
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-size: 0.9rem;
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            background: rgba(29, 27, 39, 0.95);
+            border: 2px solid var(--accent-gold);
+            border-radius: 12px;
+            padding: 1.5rem;
+            max-width: 350px;
+            z-index: 1000;
+            animation: notificationSlide 0.5s ease-out;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+        }
+
+        @keyframes notificationSlide {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .notification.quest {
+            border-color: var(--accent-mystic);
+        }
+
+        .notification.craft {
+            border-color: var(--accent-jade);
+        }
+
+        @media (max-width: 1200px) {
+            .game-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .vn-portrait {
+                width: 300px;
+                height: 400px;
+            }
+
+            .vn-character-art {
+                width: 250px;
+                height: 350px;
+                font-size: 10rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="grain"></div>
+    
+    <!-- Visual Novel Portraits -->
+    <div class="vn-portrait-container" id="vnPortraitContainer">
+        <div class="vn-portrait left" id="vnPortraitLeft">
+            <div class="vn-character-art" id="vnCharacterLeft">🧙</div>
+            <div class="vn-nameplate" id="vnNameLeft">Mordecai</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>The Cursed Bazaar</h1>
+            <p class="subtitle">Multi-Merchant Trading • Crafting • Emergent Quests</p>
+        </header>
+
+        <!-- Merchant Selection -->
+        <div class="merchant-selector" id="merchantSelector"></div>
+
+        <!-- Main Game Layout -->
+        <div class="game-layout">
+            <!-- Left Panel: Player Inventory & Crafting -->
+            <div>
+                <div class="card">
+                    <h2>📦 Inventory</h2>
+                    <div class="player-gold">
+                        <div><span>💰</span> <span id="playerGold">150</span> Gold</div>
+                        <div style="font-size: 0.9rem; color: var(--text-dim);">⚖️ <span id="itemCount">2</span>/20</div>
+                    </div>
+                    <div class="item-grid" id="playerInventory"></div>
+                </div>
+
+                <div class="card crafting-panel">
+                    <h2>⚒️ Crafting</h2>
+                    <div class="crafting-slots" id="craftingSlots">
+                        <div class="crafting-slot" data-slot="0">+</div>
+                        <div class="crafting-slot" data-slot="1">+</div>
+                        <div class="crafting-slot" data-slot="2">+</div>
+                    </div>
+                    <button class="craft-button" onclick="attemptCraft()" id="craftBtn">Craft Item</button>
+                    <div style="margin-top: 1rem; font-size: 0.85rem; color: var(--text-dim); text-align: center;">
+                        Drop items into slots to discover recipes
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Panel: Merchant Shop & Dialogue -->
+            <div>
+                <div class="card">
+                    <h2 id="shopTitle">🏺 Merchant's Wares</h2>
+                    <div class="item-grid" id="merchantInventory"></div>
+                </div>
+
+                <div class="card dialogue-area">
+                    <div class="dialogue-box">
+                        <div class="dialogue-text" id="dialogueText">
+                            Select a merchant to begin trading...
+                        </div>
+                        <div class="dialogue-choices" id="dialogueChoices"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Quests & Multiplayer -->
+            <div>
+                <div class="card">
+                    <h2>📜 Active Quests</h2>
+                    <div class="quest-panel" id="questPanel">
+                        <div style="color: var(--text-dim); text-align: center; padding: 2rem;">
+                            Build relationships with merchants to unlock quests
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card multiplayer-panel">
+                    <h2>👥 Other Players</h2>
+                    <div class="player-list" id="playerList">
+                        <div class="player-item">
+                            <div class="player-name">
+                                <span class="online-indicator"></span>
+                                <span>Demo Player</span>
+                            </div>
+                            <span style="color: var(--accent-gold);">125g</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="card input-area">
+            <h2>💬 Negotiate</h2>
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="playerInput" 
+                    placeholder="Type your message..."
+                    onkeypress="if(event.key==='Enter') sendMessage()"
+                >
+                <button onclick="sendMessage()" id="sendBtn">Send</button>
+            </div>
+            <div class="conversation-log" id="conversationLog"></div>
+        </div>
+    </div>
+
+    <script>
+        // Inline the game logic to avoid module loading issues
+        // ============================================================================
+        // GAME DATA
+        // ============================================================================
+
+        const MERCHANTS = {
+            mordecai: {
+                id: 'mordecai',
+                name: 'Mordecai the Cursed',
+                avatar: '🧙',
+                specialty: 'Arcane Artifacts',
+                personality: 'Suspicious but wise, seeks to break his curse',
+                mood: 'suspicious',
+                trust: 0,
+                inventory: [
+                    { id: 'healing_potion', icon: '🧪', name: 'Healing Potion', description: 'Mysterious red liquid', price: 30, rarity: 'common' },
+                    { id: 'cursed_amulet', icon: '📿', name: 'Cursed Amulet', description: 'Whispers in the dark', price: 75, rarity: 'rare' },
+                    { id: 'ancient_scroll', icon: '📜', name: 'Ancient Scroll', description: 'Knowledge forgotten', price: 50, rarity: 'uncommon' },
+                ],
+                questsOffered: [],
+                memoryNotes: []
+            },
+            lyra: {
+                id: 'lyra',
+                name: 'Lyra Moonwhisper',
+                avatar: '🧝',
+                specialty: 'Elven Crafts',
+                personality: 'Cheerful artisan who loves teaching crafting',
+                mood: 'friendly',
+                trust: 20,
+                inventory: [
+                    { id: 'silver_thread', icon: '🧵', name: 'Silver Thread', description: 'Shimmers with moonlight', price: 25, rarity: 'uncommon' },
+                    { id: 'wood_essence', icon: '🌿', name: 'Wood Essence', description: 'Heart of the forest', price: 20, rarity: 'common' },
+                    { id: 'crystal_lens', icon: '🔮', name: 'Crystal Lens', description: 'Focuses magical energy', price: 60, rarity: 'rare' },
+                ],
+                questsOffered: [],
+                memoryNotes: []
+            },
+            ragnar: {
+                id: 'ragnar',
+                name: 'Ragnar Ironfist',
+                avatar: '⚔️',
+                specialty: 'Weapons & Armor',
+                personality: 'Gruff warrior who respects strength',
+                mood: 'neutral',
+                trust: 10,
+                inventory: [
+                    { id: 'iron_ingot', icon: '🔩', name: 'Iron Ingot', description: 'Quality smithing material', price: 35, rarity: 'common' },
+                    { id: 'battle_axe', icon: '🪓', name: 'Battle Axe', description: 'Well-balanced weapon', price: 80, rarity: 'uncommon' },
+                    { id: 'steel_shield', icon: '🛡️', name: 'Steel Shield', description: 'Forged in dragon fire', price: 90, rarity: 'rare' },
+                ],
+                questsOffered: [],
+                memoryNotes: []
+            },
+            selene: {
+                id: 'selene',
+                name: 'Selene Shadowveil',
+                avatar: '🦇',
+                specialty: 'Dark Magic & Secrets',
+                personality: 'Mysterious information broker',
+                mood: 'mysterious',
+                trust: 0,
+                inventory: [
+                    { id: 'shadow_essence', icon: '🌑', name: 'Shadow Essence', description: 'Darkness made tangible', price: 45, rarity: 'rare' },
+                    { id: 'blood_ruby', icon: '💎', name: 'Blood Ruby', description: 'Pulses with dark energy', price: 120, rarity: 'legendary' },
+                    { id: 'void_shard', icon: '🗡️', name: 'Void Shard', description: 'Fragment of nothing', price: 95, rarity: 'rare' },
+                ],
+                questsOffered: [],
+                memoryNotes: []
+            }
+        };
+
+        const CRAFTING_RECIPES = {
+            'healing_potion+wood_essence': {
+                result: { id: 'greater_healing_potion', icon: '⚗️', name: 'Greater Healing Potion', description: 'Enhanced restoration', rarity: 'uncommon' }
+            },
+            'iron_ingot+shadow_essence': {
+                result: { id: 'shadow_blade', icon: '⚔️', name: 'Shadow Blade', description: 'Forged in darkness', rarity: 'rare' }
+            },
+            'cursed_amulet+blood_ruby': {
+                result: { id: 'amulet_of_power', icon: '👑', name: 'Amulet of Power', description: 'Ultimate artifact', rarity: 'legendary' }
+            },
+            'silver_thread+crystal_lens': {
+                result: { id: 'enchanted_cloak', icon: '🧥', name: 'Enchanted Cloak', description: 'Grants invisibility', rarity: 'rare' }
+            },
+            'crystal_lens+silver_thread+wood_essence': {
+                result: { id: 'staff_of_light', icon: '✨', name: 'Staff of Light', description: 'Pure magical power', rarity: 'legendary' }
+            }
+        };
+
+        const EMERGENT_QUESTS = {
+            curse_breaker: {
+                id: 'curse_breaker',
+                title: 'Break Mordecai\'s Curse',
+                description: 'Mordecai has been cursed to remain in his shop. Find the Moonstone Shard to break his curse.',
+                giver: 'mordecai',
+                rewards: { gold: 200, reputation: 50 },
+                status: 'locked'
+            },
+            elven_heritage: {
+                id: 'elven_heritage',
+                title: 'Lyra\'s Lost Heirloom',
+                description: 'Help Lyra recover her family\'s ancient crafting tools from the Shadow Market.',
+                giver: 'lyra',
+                rewards: { gold: 150, reputation: 40 },
+                status: 'locked'
+            }
+        };
+
+        // ============================================================================
+        // GAME STATE
+        // ============================================================================
+
+        const gameState = {
+            playerGold: 150,
+            playerInventory: [
+                { id: 'rusty_sword', icon: '🗡️', name: 'Rusty Sword', description: 'A weathered blade', rarity: 'common' },
+                { id: 'leather_pouch', icon: '👜', name: 'Leather Pouch', description: 'Holds your belongings', rarity: 'common' }
+            ],
+            activeMerchant: null,
+            merchantStates: JSON.parse(JSON.stringify(MERCHANTS)),
+            activeQuests: [],
+            craftingSlots: [null, null, null],
+            discoveredRecipes: []
+        };
+
+        // ============================================================================
+        // INITIALIZATION
+        // ============================================================================
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initializeMerchants();
+            updateInventoryDisplay();
+            updateGoldDisplay();
+            addSystemMessage('Welcome to the Cursed Bazaar! Select a merchant to begin trading.');
+            setupDragAndDrop();
+        });
+
+        function initializeMerchants() {
+            const selector = document.getElementById('merchantSelector');
+            
+            Object.values(MERCHANTS).forEach(merchant => {
+                const card = document.createElement('div');
+                card.className = 'merchant-card-mini';
+                card.onclick = () => selectMerchant(merchant.id);
+                
+                card.innerHTML = `
+                    <div class="merchant-mini-header">
+                        <div class="merchant-mini-avatar">${merchant.avatar}</div>
+                        <div class="merchant-mini-info">
+                            <h3>${merchant.name}</h3>
+                            <div class="merchant-specialty">${merchant.specialty}</div>
+                        </div>
+                    </div>
+                    <div class="merchant-stats">
+                        <div class="stat">🎭 <span>${capitalize(merchant.mood)}</span></div>
+                        <div class="stat">❤️ <span>${merchant.trust}%</span></div>
+                    </div>
+                `;
+                
+                selector.appendChild(card);
+            });
+        }
+
+        // ============================================================================
+        // MERCHANT SELECTION
+        // ============================================================================
+
+        function selectMerchant(merchantId) {
+            gameState.activeMerchant = merchantId;
+            const merchant = gameState.merchantStates[merchantId];
+            
+            document.querySelectorAll('.merchant-card-mini').forEach(card => {
+                card.classList.remove('active');
+            });
+            
+            const merchantKeys = Object.keys(MERCHANTS);
+            const merchantIndex = merchantKeys.indexOf(merchantId);
+            document.querySelectorAll('.merchant-card-mini')[merchantIndex].classList.add('active');
+            
+            showMerchantPortrait(merchant);
+            updateShopDisplay(merchant);
+            greetMerchant(merchant);
+            checkEmergentQuests(merchant);
+        }
+
+        function showMerchantPortrait(merchant) {
+            const container = document.getElementById('vnPortraitContainer');
+            const characterLeft = document.getElementById('vnCharacterLeft');
+            const nameLeft = document.getElementById('vnNameLeft');
+            
+            container.classList.add('active');
+            characterLeft.textContent = merchant.avatar;
+            nameLeft.textContent = merchant.name;
+        }
+
+        // ============================================================================
+        // DIALOGUE SYSTEM
+        // ============================================================================
+
+        function greetMerchant(merchant) {
+            const greetings = {
+                mordecai: [
+                    "Ah, you've returned. The shadows told me you'd be back.",
+                    "What brings you to my cursed establishment this time?",
+                    "I sense... determination in you. What do you seek?"
+                ],
+                lyra: [
+                    "Welcome, friend! The forest sings of your arrival!",
+                    "Oh, wonderful! I've been working on new crafts to show you.",
+                    "Hello again! Ready to create something beautiful together?"
+                ],
+                ragnar: [
+                    "You've got guts coming back here. What do you want?",
+                    "Speak your business. I haven't got all day.",
+                    "Hmm. You look stronger than last time. Good."
+                ],
+                selene: [
+                    "The darkness brings you to me again... interesting.",
+                    "You seek secrets, don't you? They come at a price.",
+                    "Ah, a familiar shadow. What knowledge do you crave?"
+                ]
+            };
+            
+            const greeting = greetings[merchant.id][Math.floor(Math.random() * greetings[merchant.id].length)];
+            displayDialogue(merchant.name, greeting);
+            offerDialogueChoices(merchant);
+        }
+
+        function displayDialogue(speaker, text) {
+            const dialogueText = document.getElementById('dialogueText');
+            dialogueText.textContent = text;
+            dialogueText.style.animation = 'none';
+            setTimeout(() => {
+                dialogueText.style.animation = 'messageSlide 0.5s ease-out';
+            }, 10);
+            
+            addMessageToLog(speaker.toLowerCase(), text);
+        }
+
+        function offerDialogueChoices(merchant) {
+            const choicesContainer = document.getElementById('dialogueChoices');
+            choicesContainer.innerHTML = '';
+            
+            const choices = [
+                {
+                    text: "🛒 Browse your wares",
+                    action: () => {
+                        displayDialogue(merchant.name, "Of course. Take your time looking.");
+                        offerDialogueChoices(merchant);
+                    }
+                },
+                {
+                    text: "💬 Tell me about yourself",
+                    action: () => {
+                        const responses = {
+                            mordecai: "I've been trapped here for decades, bound by a curse. Only the Moonstone Shard can free me...",
+                            lyra: "I come from the Silverwood! My family has crafted magical items for generations.",
+                            ragnar: "I was once a legendary warrior. Now I forge weapons so others can earn their glory.",
+                            selene: "Some secrets are best left in darkness. But if you prove trustworthy... perhaps I'll share."
+                        };
+                        displayDialogue(merchant.name, responses[merchant.id]);
+                        merchant.trust = Math.min(100, merchant.trust + 5);
+                        updateMerchantDisplay();
+                        offerDialogueChoices(merchant);
+                    }
+                },
+                {
+                    text: "📜 Any quests for me?",
+                    action: () => {
+                        checkAndOfferQuests(merchant);
+                    }
+                }
+            ];
+            
+            if (merchant.trust >= 30) {
+                choices.push({
+                    text: "🤝 Let's make a deal",
+                    action: () => {
+                        displayDialogue(merchant.name, "I'm listening. What do you propose?");
+                        document.getElementById('playerInput').focus();
+                        offerDialogueChoices(merchant);
+                    }
+                });
+            }
+            
+            choices.forEach(choice => {
+                const button = document.createElement('button');
+                button.className = 'choice-button';
+                button.textContent = choice.text;
+                button.onclick = choice.action;
+                choicesContainer.appendChild(button);
+            });
+        }
+
+        function checkAndOfferQuests(merchant) {
+            const availableQuests = Object.values(EMERGENT_QUESTS).filter(quest => 
+                quest.giver === merchant.id && 
+                quest.status === 'available' &&
+                !gameState.activeQuests.find(q => q.id === quest.id)
+            );
+            
+            if (availableQuests.length > 0) {
+                const quest = availableQuests[0];
+                displayDialogue(merchant.name, `I have something important. ${quest.description}`);
+                showQuestNotification(quest);
+                gameState.activeQuests.push(quest);
+                quest.status = 'active';
+                updateQuestDisplay();
+            } else if (merchant.trust < 40) {
+                displayDialogue(merchant.name, "I don't trust you enough yet to offer you work.");
+            } else {
+                displayDialogue(merchant.name, "You've already got your hands full with other tasks.");
+            }
+            
+            offerDialogueChoices(merchant);
+        }
+
+        function checkEmergentQuests(merchant) {
+            Object.values(EMERGENT_QUESTS).forEach(quest => {
+                if (quest.giver === merchant.id && quest.status === 'locked') {
+                    const meetsRequirements = merchant.trust >= 40;
+                    if (meetsRequirements) {
+                        quest.status = 'available';
+                    }
+                }
+            });
+        }
+
+        // ============================================================================
+        // SHOP DISPLAY
+        // ============================================================================
+
+        function updateShopDisplay(merchant) {
+            const shopTitle = document.getElementById('shopTitle');
+            shopTitle.innerHTML = `🏺 ${merchant.name}'s Wares`;
+            
+            const inventoryContainer = document.getElementById('merchantInventory');
+            inventoryContainer.innerHTML = '';
+            
+            merchant.inventory.forEach(item => {
+                const itemDiv = createItemElement(item, 'shop');
+                inventoryContainer.appendChild(itemDiv);
+            });
+        }
+
+        function createItemElement(item, source) {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'item';
+            if (source === 'inventory') {
+                itemDiv.draggable = true;
+                itemDiv.ondragstart = (e) => dragStart(e, item);
+            }
+            
+            let actionHTML = '';
+            if (source === 'shop') {
+                const merchant = gameState.merchantStates[gameState.activeMerchant];
+                const adjustedPrice = adjustPrice(item.price, merchant);
+                actionHTML = `<div class="item-price">${adjustedPrice}g</div>`;
+                itemDiv.onclick = () => buyItem(item, adjustedPrice);
+            }
+            
+            itemDiv.innerHTML = `
+                <div class="item-info">
+                    <div class="item-icon">${item.icon}</div>
+                    <div class="item-details">
+                        <h3>${item.name}</h3>
+                        <div class="item-description">${item.description}</div>
+                        <div class="item-rarity rarity-${item.rarity}">${item.rarity}</div>
+                    </div>
+                </div>
+                ${actionHTML}
+            `;
+            
+            return itemDiv;
+        }
+
+        function adjustPrice(basePrice, merchant) {
+            const trustModifier = merchant.trust / 100;
+            const moodModifiers = {
+                suspicious: 1.2,
+                neutral: 1.0,
+                friendly: 0.9,
+                pleased: 0.85,
+                mysterious: 1.1
+            };
+            
+            const modifier = moodModifiers[merchant.mood] * (1 - trustModifier * 0.3);
+            return Math.round(basePrice * modifier);
+        }
+
+        function buyItem(item, price) {
+            if (gameState.playerGold >= price) {
+                gameState.playerGold -= price;
+                gameState.playerInventory.push(item);
+                
+                const merchant = gameState.merchantStates[gameState.activeMerchant];
+                merchant.trust = Math.min(100, merchant.trust + 10);
+                merchant.mood = 'pleased';
+                
+                const index = merchant.inventory.findIndex(i => i.id === item.id);
+                if (index > -1) {
+                    merchant.inventory.splice(index, 1);
+                }
+                
+                displayDialogue(merchant.name, `Excellent choice! This ${item.name} will serve you well.`);
+                updateInventoryDisplay();
+                updateShopDisplay(merchant);
+                updateGoldDisplay();
+                updateMerchantDisplay();
+                showNotification(`Purchased ${item.name} for ${price} gold!`, 'success');
+                
+                merchant.memoryNotes.push({
+                    action: 'purchase',
+                    item: item.name,
+                    timestamp: Date.now()
+                });
+            } else {
+                displayDialogue(merchant.name, "You don't have enough gold for that.");
+                showNotification('Not enough gold!', 'error');
+            }
+        }
+
+        // ============================================================================
+        // INVENTORY MANAGEMENT
+        // ============================================================================
+
+        function updateInventoryDisplay() {
+            const inventoryContainer = document.getElementById('playerInventory');
+            inventoryContainer.innerHTML = '';
+            
+            gameState.playerInventory.forEach(item => {
+                const itemDiv = createItemElement(item, 'inventory');
+                inventoryContainer.appendChild(itemDiv);
+            });
+            
+            document.getElementById('itemCount').textContent = gameState.playerInventory.length;
+        }
+
+        function updateGoldDisplay() {
+            document.getElementById('playerGold').textContent = gameState.playerGold;
+        }
+
+        function updateMerchantDisplay() {
+            const merchantKeys = Object.keys(MERCHANTS);
+            document.querySelectorAll('.merchant-card-mini').forEach((card, index) => {
+                const merchantId = merchantKeys[index];
+                const merchant = gameState.merchantStates[merchantId];
+                
+                const statsDiv = card.querySelector('.merchant-stats');
+                statsDiv.innerHTML = `
+                    <div class="stat">🎭 <span>${capitalize(merchant.mood)}</span></div>
+                    <div class="stat">❤️ <span>${merchant.trust}%</span></div>
+                `;
+            });
+        }
+
+        // ============================================================================
+        // CRAFTING SYSTEM
+        // ============================================================================
+
+        function dragStart(e, item) {
+            e.dataTransfer.setData('item', JSON.stringify(item));
+        }
+
+        function setupDragAndDrop() {
+            const slots = document.querySelectorAll('.crafting-slot');
+            
+            slots.forEach(slot => {
+                slot.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    slot.style.borderColor = 'var(--accent-jade)';
+                });
+                
+                slot.addEventListener('dragleave', () => {
+                    if (!slot.classList.contains('filled')) {
+                        slot.style.borderColor = 'rgba(6, 214, 160, 0.3)';
+                    }
+                });
+                
+                slot.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    const item = JSON.parse(e.dataTransfer.getData('item'));
+                    const slotIndex = parseInt(slot.dataset.slot);
+                    
+                    if (gameState.craftingSlots[slotIndex] === null) {
+                        gameState.craftingSlots[slotIndex] = item;
+                        slot.textContent = item.icon;
+                        slot.classList.add('filled');
+                        slot.style.borderColor = 'var(--accent-jade)';
+                    }
+                });
+                
+                slot.addEventListener('click', () => {
+                    if (slot.classList.contains('filled')) {
+                        const slotIndex = parseInt(slot.dataset.slot);
+                        gameState.craftingSlots[slotIndex] = null;
+                        slot.textContent = '+';
+                        slot.classList.remove('filled');
+                        slot.style.borderColor = 'rgba(6, 214, 160, 0.3)';
+                    }
+                });
+            });
+        }
+
+        window.attemptCraft = function() {
+            const items = gameState.craftingSlots.filter(item => item !== null);
+            
+            if (items.length < 2) {
+                showNotification('Need at least 2 items to craft!', 'error');
+                return;
+            }
+            
+            const recipeKey = items.map(item => item.id).sort().join('+');
+            const recipe = CRAFTING_RECIPES[recipeKey];
+            
+            if (recipe) {
+                const result = recipe.result;
+                gameState.playerInventory.push(result);
+                
+                items.forEach(item => {
+                    const index = gameState.playerInventory.findIndex(i => i.id === item.id);
+                    if (index > -1) {
+                        gameState.playerInventory.splice(index, 1);
+                    }
+                });
+                
+                gameState.craftingSlots = [null, null, null];
+                document.querySelectorAll('.crafting-slot').forEach(slot => {
+                    slot.textContent = '+';
+                    slot.classList.remove('filled');
+                });
+                
+                if (!gameState.discoveredRecipes.includes(recipeKey)) {
+                    gameState.discoveredRecipes.push(recipeKey);
+                    showNotification(`New recipe discovered! Crafted ${result.name}!`, 'craft');
+                    
+                    if (gameState.activeMerchant) {
+                        const merchant = gameState.merchantStates[gameState.activeMerchant];
+                        const reactions = {
+                            lyra: `Amazing work! That ${result.name} is beautifully crafted!`,
+                            mordecai: `Impressive... You have a talent for combining arcane materials.`,
+                            ragnar: `Not bad! That's a ${result.name} any warrior would be proud of.`,
+                            selene: `Interesting... You've unlocked secrets through creation.`
+                        };
+                        displayDialogue(merchant.name, reactions[merchant.id]);
+                        merchant.trust = Math.min(100, merchant.trust + 15);
+                        updateMerchantDisplay();
+                    }
+                } else {
+                    showNotification(`Crafted ${result.name}!`, 'craft');
+                }
+                
+                updateInventoryDisplay();
+                updateGoldDisplay();
+            } else {
+                showNotification('These items don\'t combine into anything...', 'error');
+            }
+        };
+
+        // ============================================================================
+        // QUEST SYSTEM
+        // ============================================================================
+
+        function updateQuestDisplay() {
+            const questPanel = document.getElementById('questPanel');
+            
+            if (gameState.activeQuests.length === 0) {
+                questPanel.innerHTML = `
+                    <div style="color: var(--text-dim); text-align: center; padding: 2rem;">
+                        Build relationships with merchants to unlock quests
+                    </div>
+                `;
+                return;
+            }
+            
+            questPanel.innerHTML = '';
+            
+            gameState.activeQuests.forEach(quest => {
+                const questDiv = document.createElement('div');
+                questDiv.className = 'quest-item';
+                
+                questDiv.innerHTML = `
+                    <div class="quest-header">
+                        <div class="quest-title">${quest.title}</div>
+                        <div class="quest-status">${quest.status}</div>
+                    </div>
+                    <div class="quest-description">${quest.description}</div>
+                    <div class="quest-reward">
+                        <span>💰 ${quest.rewards.gold}g</span>
+                        <span>⭐ ${quest.rewards.reputation} rep</span>
+                    </div>
+                `;
+                
+                questPanel.appendChild(questDiv);
+            });
+        }
+
+        function showQuestNotification(quest) {
+            const notification = document.createElement('div');
+            notification.className = 'notification quest';
+            notification.innerHTML = `
+                <h3 style="color: var(--accent-mystic); margin-bottom: 0.5rem;">New Quest!</h3>
+                <p style="font-size: 1.1rem; font-weight: 700;">${quest.title}</p>
+                <p style="font-size: 0.9rem; color: var(--text-dim); margin-top: 0.5rem;">${quest.description}</p>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                setTimeout(() => notification.remove(), 500);
+            }, 5000);
+        }
+
+        // ============================================================================
+        // MESSAGING & CONVERSATION
+        // ============================================================================
+
+        window.sendMessage = async function() {
+            const input = document.getElementById('playerInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            if (!gameState.activeMerchant) {
+                showNotification('Select a merchant first!', 'error');
+                return;
+            }
+            
+            addMessageToLog('player', message);
+            input.value = '';
+            
+            const merchant = gameState.merchantStates[gameState.activeMerchant];
+            
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            const response = generateMerchantResponse(merchant, message);
+            displayDialogue(merchant.name, response.text);
+            
+            if (response.moodChange) {
+                merchant.mood = response.moodChange;
+                updateMerchantDisplay();
+            }
+            
+            if (response.trustChange) {
+                merchant.trust = Math.min(100, Math.max(0, merchant.trust + response.trustChange));
+                updateMerchantDisplay();
+            }
+            
+            merchant.memoryNotes.push({
+                playerSaid: message,
+                merchantResponse: response.text,
+                timestamp: Date.now()
+            });
+        };
+
+        function generateMerchantResponse(merchant, message) {
+            const input = message.toLowerCase();
+            
+            if (input.includes('craft') || input.includes('recipe')) {
+                if (merchant.id === 'lyra') {
+                    return {
+                        text: "Oh! I love crafting! Try combining different materials - you never know what you'll discover! Silver Thread and Crystal Lens work wonderfully together...",
+                        trustChange: 5,
+                        moodChange: 'pleased'
+                    };
+                }
+            }
+            
+            if (input.includes('quest') || input.includes('help') || input.includes('task')) {
+                if (merchant.trust >= 40) {
+                    return {
+                        text: `I might have something for you. But first, prove you're trustworthy.`,
+                        trustChange: 5
+                    };
+                } else {
+                    return {
+                        text: "I don't know you well enough to ask for favors yet.",
+                        trustChange: 0
+                    };
+                }
+            }
+            
+            if (input.includes('discount') || input.includes('cheaper') || input.includes('price')) {
+                return {
+                    text: merchant.id === 'ragnar' 
+                        ? "You want a discount? Prove your worth first!" 
+                        : "My prices are fair. Build trust with me and perhaps I'll be more generous.",
+                    trustChange: -5,
+                    moodChange: 'neutral'
+                };
+            }
+            
+            const defaults = {
+                mordecai: "The shadows whisper many things... What is it you truly seek?",
+                lyra: "That's interesting! Tell me more about what you need.",
+                ragnar: "Hmm. Speak plainly. What do you want?",
+                selene: "Knowledge has a price. Are you willing to pay it?"
+            };
+            
+            return {
+                text: defaults[merchant.id],
+                trustChange: 2
+            };
+        }
+
+        function addMessageToLog(sender, message) {
+            const log = document.getElementById('conversationLog');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const author = sender === 'player' ? 'You' : 
+                           gameState.activeMerchant ? gameState.merchantStates[gameState.activeMerchant].name : 'Merchant';
+            
+            messageDiv.innerHTML = `
+                <div class="message-author">${author}</div>
+                <div>${message}</div>
+            `;
+            
+            log.appendChild(messageDiv);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function addSystemMessage(message) {
+            addMessageToLog('merchant', message);
+        }
+
+        // ============================================================================
+        // NOTIFICATIONS
+        // ============================================================================
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.style.cssText = `
+                position: fixed;
+                top: 2rem;
+                right: 2rem;
+                background: rgba(29, 27, 39, 0.95);
+                border: 2px solid var(--accent-gold);
+                border-radius: 12px;
+                padding: 1rem 1.5rem;
+                z-index: 1000;
+                animation: notificationSlide 0.5s ease-out;
+            `;
+            
+            if (type === 'craft') {
+                notification.style.borderColor = 'var(--accent-jade)';
+            } else if (type === 'quest') {
+                notification.style.borderColor = 'var(--accent-mystic)';
+            } else if (type === 'error') {
+                notification.style.borderColor = 'var(--accent-crimson)';
+            }
+            
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                setTimeout(() => notification.remove(), 500);
+            }, 3000);
+        }
+
+        // ============================================================================
+        // UTILITY FUNCTIONS
+        // ============================================================================
+
+        function capitalize(str) {
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+
+        console.log('🎮 The Cursed Bazaar loaded!');
+        console.log('💡 Tip: Drag items from your inventory into crafting slots to discover recipes!');
+    </script>
+</body>
+</html>

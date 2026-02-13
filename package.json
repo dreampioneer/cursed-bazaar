@@ -1,0 +1,32 @@
+{
+  "name": "cursed-bazaar",
+  "version": "2.0.0",
+  "description": "A multi-merchant trading game powered by ForbocAI autonomous AI agents",
+  "main": "index.html",
+  "scripts": {
+    "dev": "vercel dev",
+    "build": "echo 'No build step needed - static HTML'",
+    "deploy": "vercel --prod",
+    "deploy:preview": "vercel"
+  },
+  "keywords": [
+    "game",
+    "trading",
+    "ai",
+    "npc",
+    "forbocai",
+    "crafting",
+    "rpg",
+    "visual-novel"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "devDependencies": {
+    "vercel": "^33.0.0"
+  },
+  "dependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/cursed-bazaar.git"
+  }
+}

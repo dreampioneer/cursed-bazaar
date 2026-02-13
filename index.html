@@ -195,7 +195,8 @@
 
         .merchant-stats {
             display: flex;
-            gap: 1rem;
+            flex-direction: column;
+            gap: 0.5rem;
             margin-top: 0.8rem;
             font-size: 0.9rem;
         }
@@ -204,6 +205,97 @@
             display: flex;
             align-items: center;
             gap: 0.3rem;
+        }
+
+        .trust-bar-container {
+            margin-top: 0.5rem;
+        }
+
+        .trust-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.3rem;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+        }
+
+        .trust-level {
+            color: var(--accent-gold);
+            font-weight: 700;
+        }
+
+        .trust-bar {
+            height: 8px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        .trust-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-crimson), var(--accent-ember), var(--accent-gold), var(--accent-jade));
+            border-radius: 4px;
+            transition: width 0.5s ease-out;
+            position: relative;
+        }
+
+        .trust-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: trustShimmer 2s infinite;
+        }
+
+        @keyframes trustShimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .trust-status {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.2rem 0.5rem;
+            border-radius: 10px;
+            display: inline-block;
+        }
+
+        .trust-status.distrustful {
+            background: rgba(230, 57, 70, 0.2);
+            color: var(--accent-crimson);
+            border: 1px solid var(--accent-crimson);
+        }
+
+        .trust-status.wary {
+            background: rgba(255, 107, 53, 0.2);
+            color: var(--accent-ember);
+            border: 1px solid var(--accent-ember);
+        }
+
+        .trust-status.neutral {
+            background: rgba(212, 175, 55, 0.2);
+            color: var(--accent-gold);
+            border: 1px solid var(--accent-gold);
+        }
+
+        .trust-status.friendly {
+            background: rgba(6, 214, 160, 0.2);
+            color: var(--accent-jade);
+            border: 1px solid var(--accent-jade);
+        }
+
+        .trust-status.trusted {
+            background: rgba(6, 214, 160, 0.3);
+            color: var(--accent-jade);
+            border: 1px solid var(--accent-jade);
+            box-shadow: 0 0 10px rgba(6, 214, 160, 0.3);
         }
 
         /* Visual Novel Style Portrait */
@@ -1048,6 +1140,8 @@
                 card.className = 'merchant-card-mini';
                 card.onclick = () => selectMerchant(merchant.id);
                 
+                const trustStatus = getTrustStatus(merchant.trust);
+                
                 card.innerHTML = `
                     <div class="merchant-mini-header">
                         <div class="merchant-mini-avatar">${merchant.avatar}</div>
@@ -1058,12 +1152,31 @@
                     </div>
                     <div class="merchant-stats">
                         <div class="stat">🎭 <span>${capitalize(merchant.mood)}</span></div>
-                        <div class="stat">❤️ <span>${merchant.trust}%</span></div>
+                        <div class="trust-bar-container">
+                            <div class="trust-label">
+                                <span>❤️ Trust</span>
+                                <span class="trust-level">${merchant.trust}%</span>
+                            </div>
+                            <div class="trust-bar">
+                                <div class="trust-fill" style="width: ${merchant.trust}%"></div>
+                            </div>
+                            <div style="margin-top: 0.3rem; text-align: center;">
+                                <span class="trust-status ${trustStatus.class}">${trustStatus.label}</span>
+                            </div>
+                        </div>
                     </div>
                 `;
                 
                 selector.appendChild(card);
             });
+        }
+
+        function getTrustStatus(trust) {
+            if (trust < 20) return { label: 'Distrustful', class: 'distrustful' };
+            if (trust < 40) return { label: 'Wary', class: 'wary' };
+            if (trust < 60) return { label: 'Neutral', class: 'neutral' };
+            if (trust < 80) return { label: 'Friendly', class: 'friendly' };
+            return { label: 'Trusted Ally', class: 'trusted' };
         }
 
         // ============================================================================
@@ -1350,11 +1463,23 @@
             document.querySelectorAll('.merchant-card-mini').forEach((card, index) => {
                 const merchantId = merchantKeys[index];
                 const merchant = gameState.merchantStates[merchantId];
+                const trustStatus = getTrustStatus(merchant.trust);
                 
                 const statsDiv = card.querySelector('.merchant-stats');
                 statsDiv.innerHTML = `
                     <div class="stat">🎭 <span>${capitalize(merchant.mood)}</span></div>
-                    <div class="stat">❤️ <span>${merchant.trust}%</span></div>
+                    <div class="trust-bar-container">
+                        <div class="trust-label">
+                            <span>❤️ Trust</span>
+                            <span class="trust-level">${merchant.trust}%</span>
+                        </div>
+                        <div class="trust-bar">
+                            <div class="trust-fill" style="width: ${merchant.trust}%"></div>
+                        </div>
+                        <div style="margin-top: 0.3rem; text-align: center;">
+                            <span class="trust-status ${trustStatus.class}">${trustStatus.label}</span>
+                        </div>
+                    </div>
                 `;
             });
         }
